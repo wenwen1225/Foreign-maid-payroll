@@ -116,8 +116,8 @@ button{min-height:44px}
 .cumulative-detail{color:#315e52;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
 #filters #addYear{grid-column:1/-1;justify-self:start;min-height:36px;padding:6px 12px;font-size:13px}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.4</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
-<section id="login" hidden><h2>輸入薪資頁密碼</h2><form><label>密碼<input name="password" type="password" autocomplete="current-password" required></label><button>登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">新增 2027 年度</button></div>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.5</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<section id="login" hidden><h2>輸入薪資頁密碼</h2><form><label>密碼<input name="password" type="password" autocomplete="current-password" required></label><button>登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">建立下一年度</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
 <section data-panel="records" hidden><h2>本月紀錄</h2><p id="overview"></p></section>
@@ -154,8 +154,9 @@ function showYears(years,preferred) {
   availableYears=years.map(String).filter(value=>/^20\d{2}$/.test(value) && value>='2026').sort();
   year.replaceChildren(...availableYears.map(value=>new Option(value+' 年',value)));
   year.value=availableYears.includes(preferred)?preferred:(availableYears.at(-1)||'');
-  el('addYear').textContent='新增 '+nextYear()+' 年度';
-  el('addYear').hidden=nextYear()==='2100';
+  const target=nextYear();
+  el('addYear').textContent='建立下一年度（'+target+'）';
+  el('addYear').hidden=target==='2100';
 }
 async function refreshYears(preferred=year.value || String(calendarYear)) {
   try {
@@ -875,7 +876,7 @@ for (const [form,type] of [[salary,'薪資'],[leave,'請假'],[fee,'繳費']]) {
   };
 }
 el('addYear').onclick=async()=>{
-  const button=el('addYear'), target=nextYear();
+  const button=el('addYear'), displayedTarget=nextYear();
   const generation=sessionGeneration;
   button.disabled=true;
   el('status').textContent='正在確認年度分頁…';
@@ -883,6 +884,12 @@ el('addYear').onclick=async()=>{
     await refreshYears();
     if(!yearBackendReady) {
       el('status').textContent='請先部署新版 Apps Script，再新增年度。';
+      return;
+    }
+    if(generation!==sessionGeneration) return;
+    const target=nextYear();
+    if(target!==displayedTarget){
+      el('status').textContent='年度清單已更新。請點選按鈕建立 '+target+' 年度。';
       return;
     }
     el('status').textContent='正在建立 '+target+' 年分頁…';
@@ -925,7 +932,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.4';
+const APP_VERSION = '1.5.5';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
