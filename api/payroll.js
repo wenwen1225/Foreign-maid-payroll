@@ -1,4 +1,4 @@
-const API_VERSION = '1.4.7';
+const API_VERSION = '1.4.8';
 const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
 
 const equal = (a, b) => {
