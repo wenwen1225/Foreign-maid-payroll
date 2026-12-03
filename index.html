@@ -105,8 +105,17 @@ button{min-height:44px}
   #leave{grid-template-columns:minmax(0,1fr)}
   #leave .editor-actions button{flex:1 1 auto}
 }
+
+.cumulative-total{display:block;color:#175d4c;font-size:clamp(24px,4vw,34px);font-variant-numeric:tabular-nums;margin:-3px 0 8px}
+.cumulative-plot{min-width:0}
+.cumulative-canvas{display:block;width:100%;height:clamp(110px,22vw,215px)}
+.cumulative-months{display:flex;gap:0}
+.cumulative-month{flex:1;min-width:0;min-height:36px;padding:4px 0;border:0;background:transparent;color:#45665b;font-size:clamp(10px,2.5vw,13px);white-space:nowrap}
+.cumulative-month[aria-pressed=true]{color:#176357;background:#d8eee4;font-weight:700}
+.cumulative-month:hover{background:#e4f3ec}
+.cumulative-detail{color:#315e52;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.2</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.3</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><label>密碼<input name="password" type="password" autocomplete="current-password" required></label><button>登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
@@ -457,7 +466,9 @@ function renderTotals() {
   }
   renderCharts(monthly,yearPaid,complete);
 }
+let cumulativeResizeObserver;
 function renderCharts(monthly,paidBills,complete) {
+  cumulativeResizeObserver?.disconnect();
   const root=el('analysisCharts');
   root.replaceChildren();
   const node=(tag,cls,content)=>{
@@ -524,10 +535,76 @@ function renderCharts(monthly,paidBills,complete) {
     categories.append(item);
   }
   const cumulative=card('年度累計支出',true);
+  cumulative.append(node('strong','cumulative-total',formatted(total)));
+  if(!monthly.length) return;
   let running=0;
-  for(const m of monthly){
-    running+=m.total;
-    cumulative.append(row(m.label,[[running,'chart-salary']],total,running));
+  const values=monthly.map(month=>running+=month.total);
+  const max=Math.max(1,...values);
+  const min=Math.min(0,...values);
+  const plot=node('div','cumulative-plot');
+  const canvas=node('canvas','cumulative-canvas');
+  canvas.setAttribute('aria-hidden','true');
+  const detail=node('p','cumulative-detail');
+  detail.setAttribute('role','status');
+  const months=node('div','cumulative-months');
+  const buttons=[];
+  let selected=values.length-1;
+  const draw=()=>{
+    const {width,height}=canvas.getBoundingClientRect();
+    if(!width || !height) return;
+    const pixelRatio=window.devicePixelRatio||1;
+    canvas.width=Math.round(width*pixelRatio);
+    canvas.height=Math.round(height*pixelRatio);
+    const ctx=canvas.getContext('2d');
+    if(!ctx) return;
+    ctx.scale(pixelRatio,pixelRatio);
+    const top=12,bottom=height-12;
+    const x=index=>(index+.5)*width/values.length;
+    const y=value=>bottom-(value-min)*(bottom-top)/(max-min);
+    ctx.strokeStyle='#dcece4';
+    ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const level=top+i*(bottom-top)/4;
+      ctx.beginPath();ctx.moveTo(0,level);ctx.lineTo(width,level);ctx.stroke();
+    }
+    const trace=()=>{
+      ctx.moveTo(x(0),y(values[0]));
+      values.slice(1).forEach((value,i)=>ctx.lineTo(x(i+1),y(value)));
+    };
+    const fill=ctx.createLinearGradient(0,top,0,bottom);
+    fill.addColorStop(0,'#86c6ac66');
+    fill.addColorStop(1,'#86c6ac0d');
+    ctx.beginPath();trace();
+    ctx.lineTo(x(values.length-1),y(0));ctx.lineTo(x(0),y(0));ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.beginPath();trace();
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=2.5;ctx.strokeStyle='#287962';ctx.stroke();
+    for(const [i,value] of values.entries()){
+      ctx.beginPath();ctx.arc(x(i),y(value),i===selected?5:3,0,Math.PI*2);
+      ctx.fillStyle=i===selected?'#287962':'#fff';ctx.fill();
+      ctx.lineWidth=1.5;ctx.stroke();
+    }
+  };
+  function showMonth(index){
+    selected=index;
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    detail.textContent=monthly[index].label+'累計 '+formatted(values[index]);
+    draw();
+  }
+  for(const [index,month] of monthly.entries()){
+    const button=node('button','cumulative-month',month.label.replace(/\s+/g,''));
+    button.type='button';
+    button.setAttribute('aria-label',month.label+'累計 '+formatted(values[index]));
+    button.onclick=()=>showMonth(index);
+    buttons.push(button);
+    months.append(button);
+  }
+  plot.append(canvas,months);
+  cumulative.append(plot,detail);
+  showMonth(selected);
+  if(typeof ResizeObserver==='function'){
+    cumulativeResizeObserver=new ResizeObserver(draw);
+    cumulativeResizeObserver.observe(canvas);
   }
 }
 const monthReads=new Map();
@@ -791,7 +868,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.3';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
