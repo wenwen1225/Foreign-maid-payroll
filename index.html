@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>外傭薪資紀錄</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>外傭薪資紀錄</title><link rel="icon" type="image/svg+xml" href="/app-icon.svg"><link rel="apple-touch-icon" href="/app-icon.svg"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>
 *{box-sizing:border-box}body{margin:0;background:#e7f6ef;color:#152d29;font:16px system-ui,sans-serif}main{max-width:840px;margin:auto;padding:24px 16px 56px}h1,h2{margin:0 0 12px}h2{font-size:20px}header,.bar,form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}header{align-items:center;justify-content:space-between}.bar{margin:16px 0}section{background:white;border:1px solid #d7e5e0;border-radius:16px;padding:20px;margin:14px 0}label{display:grid;gap:5px;font-size:14px}input,select,button{font:inherit;border:1px solid #82aa9a;border-radius:8px;padding:8px;min-height:42px;max-width:100%}button{background:#176357;color:white;cursor:pointer}button.secondary{color:#176357;background:white}button:disabled{opacity:.5}a{color:#176357}ul{padding-left:20px}li{margin:8px 0}li button{margin-left:8px}p{margin:8px 0 12px}#status{min-height:1.5em}[hidden]{display:none!important}
 
 main{width:min(100%,1200px);max-width:none;padding:24px clamp(16px,4vw,44px) 56px}
@@ -79,22 +79,34 @@ button{min-height:44px}
 #bills #billEditor{padding:0;background:#f6fbf8;border-color:#d6e8df}
 #bills #billTitle{padding:11px 14px}
 #bills #fee{padding:0 14px 14px}
-#bills .bill-list{display:grid;gap:8px;margin:10px 0 0}
-#bills .bill-list > li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:12px 14px;border:1px solid #dbe9e2;border-radius:12px;background:#fff}
-#bills .bill-list > .empty-record{display:block;padding:10px 14px;font-size:14px;color:#526e63;background:#f6faf8}
+#content .bill-list{display:grid;gap:8px;margin:10px 0 0}
+#content .bill-list > li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:12px 14px;border:1px solid #dbe9e2;border-radius:12px;background:#fff}
+#content .bill-list > .empty-record{display:block;padding:10px 14px;font-size:14px;color:#526e63;background:#f6faf8}
 .bill-entry{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .bill-name{display:block;color:#173e35;overflow-wrap:anywhere}
 .bill-amount{color:#176357;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bill-meta{display:flex;flex-wrap:wrap;gap:3px 11px;margin-top:4px;color:#506b62;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .bill-note{margin:4px 0 0;color:#506b62;font-size:13px;overflow-wrap:anywhere}
 .bill-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
-#bills .bill-actions button{width:auto;min-height:40px;margin:0;padding:6px 10px;font-size:13px}
+#content .bill-actions button{width:auto;min-height:40px;margin:0;padding:6px 10px;font-size:13px}
 @media(max-width:680px){
-  #bills .bill-list > li:not(.empty-record){grid-template-columns:minmax(0,1fr);gap:8px;padding:11px}
+  #content .bill-list > li:not(.empty-record){grid-template-columns:minmax(0,1fr);gap:8px;padding:11px}
   .bill-entry{align-items:start}
 }
+
+#archivePanel,#leaveEditor{grid-column:1/-1}
+#leave{align-items:start}
+#leave label,#salary label{min-width:0}
+#leave input[type=date],#salary input[type=date]{display:block;width:100%;min-width:0;max-width:100%}
+#leave .editor-actions{justify-content:flex-end}
+#leave .editor-actions button{flex:0 1 auto;padding-inline:18px}
+#leaveWeekday:empty{display:none}
+@media (max-width:540px){
+  #leave{grid-template-columns:minmax(0,1fr)}
+  #leave .editor-actions button{flex:1 1 auto}
+}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.1</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.2</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><label>密碼<input name="password" type="password" autocomplete="current-password" required></label><button>登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
@@ -115,7 +127,7 @@ button{min-height:44px}
 <label>繳費期限<input name="due" type="date"></label><label>實際繳費日（付款後補填）<input name="paidDate" type="date"></label>
 <label>實付金額<input name="amount" type="text" inputmode="numeric" data-money></label><label>備註<input name="note" maxlength="500"></label><div class="editor-actions"><button id="saveBill" type="submit">儲存帳單</button><button class="secondary" type="reset">取消編輯／新增帳單</button></div></form></details><h3>待繳及待補資料</h3><ul id="pendingBills" class="record-list bill-list"></ul><h3>已繳帳單</h3><p class="field-note">顯示所選月份實際繳費或歸檔的已繳帳單。</p><ul id="paidBills" class="record-list bill-list"></ul></section>
 
-<section data-panel="records" hidden><h2>本月歸檔帳單</h2><ul id="archivedBills" class="record-list"></ul></section><section id="analysis" data-panel="analysis" hidden><h2 id="analysisHeading">年度支出分析</h2><p id="analysisNote"></p><div id="analysisCharts" class="analysis-charts"></div><h3>每月支出明細</h3><table><thead><tr><th scope="col">月份</th><th scope="col">薪資</th><th scope="col">代繳</th><th scope="col">合計</th></tr></thead><tbody id="analysisRows"></tbody></table></section></div></main><dialog id="paymentDialog"><h2 id="paymentTitle">完成付款</h2><p id="paymentContext" class="field-note"></p><form id="paymentForm"><label>實際付款日期<input type="date" name="paidDate" required></label><label>實付金額<input type="number" name="amount" min="0" step="1" required></label><label id="paymentReceived"><input type="checkbox" name="received">已簽收</label><p id="paymentError" role="status"></p><div class="editor-actions"><button id="paymentConfirm" type="submit">確認完成付款</button><button id="paymentCancel" class="secondary" type="button">取消</button></div></form></dialog><script>
+<section id="archivePanel" data-panel="records" hidden><h2>本月歸檔帳單</h2><ul id="archivedBills" class="record-list bill-list"></ul></section><section id="analysis" data-panel="analysis" hidden><h2 id="analysisHeading">年度支出分析</h2><p id="analysisNote"></p><div id="analysisCharts" class="analysis-charts"></div><h3>每月支出明細</h3><table><thead><tr><th scope="col">月份</th><th scope="col">薪資</th><th scope="col">代繳</th><th scope="col">合計</th></tr></thead><tbody id="analysisRows"></tbody></table></section></div></main><dialog id="paymentDialog"><h2 id="paymentTitle">完成付款</h2><p id="paymentContext" class="field-note"></p><form id="paymentForm"><label>實際付款日期<input type="date" name="paidDate" required></label><label>實付金額<input type="number" name="amount" min="0" step="1" required></label><label id="paymentReceived"><input type="checkbox" name="received">已簽收</label><p id="paymentError" role="status"></p><div class="editor-actions"><button id="paymentConfirm" type="submit">確認完成付款</button><button id="paymentCancel" class="secondary" type="button">取消</button></div></form></dialog><script>
 const el = id => document.getElementById(id);
 const year = el('year'), month = el('month');
 const salary = el('salary'), leave = el('leave'), fee = el('fee');
@@ -411,7 +423,7 @@ function renderTotals() {
   };
   list('pendingBills',pending,billCard,row=>edit(row,true),complete?'目前沒有待繳帳單':'目前載入的月份沒有待繳帳單','完成繳費',edit,row=>removeRecord('繳費',row[0],row[7]));
   list('paidBills',visiblePaidBills,billCard,edit,'本月無紀錄','編輯',null,row=>removeRecord('繳費',row[0],row[7]));
-  list('archivedBills',records.get(current())?.fees||[],caption,edit,'本月無紀錄','編輯',null,row=>removeRecord('繳費',row[0],row[7]));
+  list('archivedBills',records.get(current())?.fees||[],billCard,edit,'本月無紀錄','編輯',null,row=>removeRecord('繳費',row[0],row[7]));
   const dueBills=pending.filter(row=>row[3] && row[3].slice(0,7)<=current());
   const dueSalary=records.get(current());
   const reference=dueSalary?.salary[2];
@@ -779,7 +791,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
