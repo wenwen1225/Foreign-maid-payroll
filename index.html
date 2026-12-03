@@ -73,9 +73,9 @@ button{min-height:44px}
  .payment-reminder li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.payment-reminder ul{padding:0;list-style:none}.payment-reminder button{min-height:36px;padding:6px 12px}.payment-complete{color:#176357;font-weight:700}#paymentDialog{width:min(420px,calc(100% - 28px));border:1px solid #d3e9df;border-radius:16px;padding:20px;color:#173e35}#paymentDialog::backdrop{background:#173e3566}#paymentDialog form{grid-template-columns:1fr;gap:12px}#paymentDialog h2{margin-bottom:6px}#paymentDialog .editor-actions{margin-top:6px}#paymentError{color:#a13b36;font-size:13px;margin:0}#paymentError:empty{display:none}
 #navigation{z-index:30}#navigation button{cursor:pointer}#fee label{min-width:0}#fee input[type=date]{min-width:0;width:100%;max-width:100%;display:block}#otherFeeLabel{grid-column:1/-1}@media(max-width:800px){#fee{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.4.9</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.0</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><label>密碼<input name="password" type="password" autocomplete="current-password" required></label><button>登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label></div>
-<p id="status" role="status" aria-live="polite"></p>
+<p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
 <section data-panel="records" hidden><h2>本月紀錄</h2><p id="overview"></p></section>
 <section id="salaryEditor" data-panel="records" hidden><h2>薪資紀錄</h2><p id="summary"></p><form id="salary">
@@ -92,7 +92,7 @@ button{min-height:44px}
 <input name="id" type="hidden"><label>項目<select name="category"><option>健保費</option><option>就業安定費</option><option>職災保險費</option><option>雇主意外險</option><option>外傭保險費</option><option>人力仲介有限公司(服務費)</option><option>其他代付</option></select></label><label id="otherFeeLabel" hidden>其他代付項目<input name="otherCategory" maxlength="80" placeholder="例如：交通費"></label>
 <label>帳單涵蓋期間／日期<input name="period" maxlength="500"></label>
 <label>繳費期限<input name="due" type="date"></label><label>實際繳費日（付款後補填）<input name="paidDate" type="date"></label>
-<label>實付金額<input name="amount" type="text" inputmode="numeric" data-money></label><label>備註<input name="note" maxlength="500"></label><div class="editor-actions"><button id="saveBill" type="submit">儲存帳單</button><button class="secondary" type="reset">取消編輯／新增帳單</button></div></form></details><div id="billUploads" aria-live="polite"></div><h3>待繳及待補資料</h3><ul id="pendingBills" class="record-list"></ul><h3>已繳帳單</h3><p class="field-note">顯示所選月份實際繳費或歸檔的已繳帳單。</p><ul id="paidBills" class="record-list"></ul></section>
+<label>實付金額<input name="amount" type="text" inputmode="numeric" data-money></label><label>備註<input name="note" maxlength="500"></label><div class="editor-actions"><button id="saveBill" type="submit">儲存帳單</button><button class="secondary" type="reset">取消編輯／新增帳單</button></div></form></details><h3>待繳及待補資料</h3><ul id="pendingBills" class="record-list"></ul><h3>已繳帳單</h3><p class="field-note">顯示所選月份實際繳費或歸檔的已繳帳單。</p><ul id="paidBills" class="record-list"></ul></section>
 
 <section data-panel="records" hidden><h2>本月歸檔帳單</h2><ul id="archivedBills" class="record-list"></ul></section><section id="analysis" data-panel="analysis" hidden><h2 id="analysisHeading">年度支出分析</h2><p id="analysisNote"></p><div id="analysisCharts" class="analysis-charts"></div><h3>每月支出明細</h3><table><thead><tr><th scope="col">月份</th><th scope="col">薪資</th><th scope="col">代繳</th><th scope="col">合計</th></tr></thead><tbody id="analysisRows"></tbody></table></section></div></main><dialog id="paymentDialog"><h2 id="paymentTitle">完成付款</h2><p id="paymentContext" class="field-note"></p><form id="paymentForm"><label>實際付款日期<input type="date" name="paidDate" required></label><label>實付金額<input type="number" name="amount" min="0" step="1" required></label><label id="paymentReceived"><input type="checkbox" name="received">已簽收</label><p id="paymentError" role="status"></p><div class="editor-actions"><button id="paymentConfirm" type="submit">確認完成付款</button><button id="paymentCancel" class="secondary" type="button">取消</button></div></form></dialog><script>
 const el = id => document.getElementById(id);
@@ -177,27 +177,30 @@ function fill(form, keys, values) {
   keys.forEach((key,i)=>{const input=form.elements[key];input.value=values[i] ?? '';if(input.hasAttribute('data-money')){input.setCustomValidity('');displayMoneyInput(input);}});
 }
 function list(id, rows, caption, edit, empty='本月無紀錄', label='編輯', secondaryEdit, remove) {
-  const bills=['pendingBills','paidBills','archivedBills','dueBills'].includes(id);
   el(id).replaceChildren();
   if (!rows.length) {const item=document.createElement('li');item.textContent=empty;el(id).append(item);}
   for (const row of rows) {
     const item=document.createElement('li');item.textContent=caption(row);
-    if (edit) {const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=label;if(bills && label==='編輯') button.dataset.editBill=row[7];button.onclick=()=>edit(row);item.append(button);}
-    if(secondaryEdit) {const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='編輯帳單';if(bills) button.dataset.editBill=row[7];button.onclick=()=>secondaryEdit(row);item.append(button);}
+    if (edit) {const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=label;button.onclick=()=>edit(row);item.append(button);}
+    if(secondaryEdit) {const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='編輯帳單';button.onclick=()=>secondaryEdit(row);item.append(button);}
     if(remove) {const button=document.createElement('button');button.type='button';button.className='danger';button.textContent='刪除';button.onclick=()=>remove(row);item.append(button);}
     el(id).append(item);
   }
+}
+function fillSalaryEditor(row) {
+  const [, ,reference,paidDate,amount,paper]=row;
+  fill(salary,['reference','paidDate','amount'],[reference,paidDate,amount]);
+  salary.elements.received.checked=paper==='是';
+  el('saveSalary').textContent='儲存薪資';
 }
 function render(result, preserveEditors=false) {
   const data=result;
   const [,scheduled,reference,paidDate,amount,paper]=data.salary;
   if(!preserveEditors){
-  fill(salary,['reference','paidDate','amount'],[reference,paidDate,amount]);
-  salary.elements.received.checked=paper==='是';
-  el('saveSalary').textContent='儲存薪資';
-  el('clearSalary').hidden=!(paidDate || (amount!=='' && amount!=null) || paper==='是');
-  leave.reset();fee.reset();
+    fillSalaryEditor(data.salary);
+    leave.reset();fee.reset();
   }
+  el('clearSalary').hidden=!(paidDate || (amount!=='' && amount!=null) || paper==='是');
   const adjustment=data.leave.reduce((sum,row)=>sum+Number(row[3]),0);
   el('summary').textContent='預定發薪 '+scheduled+'  ｜  請假調整 '+formatted(adjustment)
     +'  ｜  調整後參考 '+(reference===''?'待填':formatted(Number(reference)+adjustment));
@@ -267,34 +270,21 @@ function openPaymentDialog(type,row) {
 }
 el('paymentCancel').onclick=()=>paymentDialog.close();
 paymentDialog.addEventListener('cancel',event=>{if(el('paymentConfirm').disabled)event.preventDefault();});
-paymentForm.onsubmit=async event=>{
+paymentForm.onsubmit=event=>{
   event.preventDefault();
-  if(!paymentTarget || el('paymentConfirm').disabled)return;
+  if(!paymentTarget || !validMoneyInput(paymentForm.elements.amount)) return;
   const {type,row}=paymentTarget;
-  if(!validMoneyInput(paymentForm.elements.amount)) return;
   const date=paymentForm.elements.paidDate.value,amount=moneyInputValue(paymentForm.elements.amount.value);
   const input=type==='薪資'?{reference:row[2],paidDate:date,amount,received:paymentForm.elements.received.checked}:
     {category:row[1],period:row[2],due:row[3],paidDate:date,amount,note:row[6],id:row[7]};
-  busy(true);el('paymentError').textContent='正在寫入 Google Sheet…';
-  try {
-    const result=await api('saveRecord',{args:[type,row[0],input]});
-    const saved=type==='薪資'?result.salary:result.fees.find(item=>item[7]===row[7]);
-    const dateIndex=type==='薪資'?3:4;
-    if(!saved||saved[dateIndex]!==date||saved[dateIndex+1]===''||Number(saved[dateIndex+1])!==Number(amount))throw new Error('尚未確認寫入，請同步雲端後再確認');
-    records.set(row[0],result);persistCache();
-    render(records.get(current())||result);showContent();selectPage('payments');
-    paymentDialog.close();
-    el('status').textContent='付款完成，已寫入 Google Sheet';
-  }catch(error){
-    if(error.status===401){paymentDialog.close();showLogin();el('status').textContent=error.message;}
-    else el('paymentError').textContent=error.message||'付款儲存失敗，請重試';
-  }finally{busy(false);}
+  if(queueWrite('saveRecord',type,row[0],input,true)) paymentDialog.close();
+  else el('paymentError').textContent='這筆紀錄正在上傳，請稍後再送出。';
 };
 el('newBill').onclick=openNewBill;
 function removeRecord(type,key,id) {
   const message=type==='薪資'?'確定清除 '+key+' 的付款日期、實付金額及簽收狀態？參考薪資會保留。':'確定刪除 '+key+' 的'+type+'紀錄？';
   if(!confirm(message)) return;
-  request('deleteRecord','處理中…','已刪除紀錄',type,key,id);
+  queueWrite('deleteRecord',type,key,id);
 }
 el('clearSalary').onclick=()=>removeRecord('薪資',current(),'');
 function renderReminder(pending) {
@@ -463,32 +453,39 @@ function renderCharts(monthly,paidBills,complete) {
     cumulative.append(row(m.label,[[running,'chart-salary']],total,running));
   }
 }
+const monthReads=new Map();
+let sessionGeneration=0;
+async function readMonth(key) {
+  if(monthReads.has(key)) return monthReads.get(key);
+  const before=records.get(key), generation=sessionGeneration;
+  const request=api('loadMonth',{args:[key]}).then(result=>{
+    if(sessionGeneration===generation && records.get(key)===before) records.set(key,result);
+  }).finally(()=>{
+    if(monthReads.get(key)===request) monthReads.delete(key);
+  });
+  monthReads.set(key,request);
+  return request;
+}
 async function loadYear(refresh=false) {
+  const selectedYear=year.value, generation=sessionGeneration;
   el('yearStatus').textContent='正在彙整 '+year.value+' 年各月資料…';
   const missing=yearKeys().filter(key=>refresh || !records.has(key));
   const results=[];
   for(let i=0;i<missing.length;i+=3) {
-    results.push(...await Promise.allSettled(missing.slice(i,i+3).map(async key=>[key,await api('loadMonth',{args:[key]})])));
+    if(sessionGeneration!==generation) return false;
+    results.push(...await Promise.allSettled(missing.slice(i,i+3).map(readMonth)));
   }
-  for (const result of results) if (result.status==='fulfilled') records.set(...result.value);
+  if(sessionGeneration!==generation) return false;
   persistCache();
-  if (records.has(current())) render(records.get(current()));
+  if (records.has(current()) && !el('content').hidden) render(records.get(current()),true);
   const failed=results.filter(result=>result.status==='rejected');
   if (failed.some(result=>result.reason.status===401)) {showLogin();return false;}
   renderTotals();
-  el('yearStatus').textContent=failed.length?'部分月份同步失敗，請按同步雲端重試。':'';
+  if(year.value===selectedYear) el('yearStatus').textContent=failed.length?'部分月份同步失敗，請按同步雲端重試。':'';
   return !failed.length;
 }
-function busy(active, allowBillEntry=false) {
-  const uploadingIds=allowBillEntry
-    ? new Set(billUploads.filter(entry=>entry.state==='queued' && entry.input.id).map(entry=>entry.input.id))
-    : new Set();
-  document.querySelectorAll('button:not(#navigation button[data-page]),select').forEach(control=>{
-    const editId=control.dataset.editBill;
-    const canEditBill=editId && !uploadingIds.has(editId);
-    const billControl=control.closest('#fee') || control.id==='newBill' || canEditBill;
-    control.disabled=active && !(allowBillEntry && billControl);
-  });
+function busy(active) {
+  document.querySelectorAll('button:not(#navigation button[data-page]),select').forEach(control=>{control.disabled=active;});
 }
 async function api(action,payload={}) {
   const response=await fetch('/api/payroll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...payload})});
@@ -497,7 +494,11 @@ async function api(action,payload={}) {
   return result;
 }
 function showLogin() {
+  sessionGeneration++;
+  loadSequence++;
+  monthReads.clear();
   clearCache();
+  el('saveUploads').hidden=true;
   for (const id of ['filters','content','logout','sheet','navigation','sync']) el(id).hidden=true;
   el('login').hidden=false;
 }
@@ -512,39 +513,32 @@ el('login').querySelector('form').onsubmit=async event=>{
   finally { button.disabled=false; }
 };
 el('logout').onclick=async()=>{
+  if(uploading){el('status').textContent='資料正在背景上傳，完成後即可登出。';return;}
   try { await api('logout');showLogin();el('status').textContent='已登出'; }
   catch (error) { el('status').textContent=error.message; }
 };
-async function request(action,pending,success,...args) {
-  busy(true);el('status').textContent=pending;
-  try {
-    const result=await api(action,{args});
-    const key=action==='loadMonth'?args[0]:args[1];
-    records.set(key,result);
-    persistCache();
-    render(records.get(current()) || result);
-    showContent();
-    if (!yearComplete() && !(await loadYear())) {
-      el('status').textContent=action==='saveRecord'?'已儲存，部分月份尚未同步':'部分月份尚未同步';
+let loadSequence=0;
+async function load() {
+  const key=current(), sequence=++loadSequence;
+  if(!records.has(key)){
+    el('content').hidden=true;
+    el('status').textContent='讀取中…';
+    try {
+      await readMonth(key);
+      persistCache();
+    } catch(error){
+      if(sequence!==loadSequence) return;
+      if(error.status===401) showLogin();
+      el('status').textContent=error.message||'讀取失敗，請重試';
       return;
     }
-    el('status').textContent=success;
-  } catch (error) {
-    if (error.status===401) showLogin();
-    el('status').textContent=error.message||'處理失敗，請重試';
-  } finally { busy(false); }
-}
-async function load() {
-  const key=current();
-  if (records.has(key)) {
-    render(records.get(key));
-    showContent();
-    el('status').textContent='';
-    if(!yearComplete()){busy(true);try{await loadYear();}finally{busy(false);}}
-    return;
   }
-  el('content').hidden=true;
-  await request('loadMonth','讀取中…','',key);
+  if(sequence!==loadSequence || !records.has(key)) return;
+  render(records.get(key));
+  showContent();
+  showUploads();
+  el('status').textContent='';
+  if(!yearComplete()) await loadYear();
 }
 year.onchange=()=>{months(month.value);load();};month.onchange=load;
 leave.onreset=()=>{leave.elements.id.value='';el('leaveTitle').textContent='新增請假';queueMicrotask(updateWeekdays);};
@@ -558,89 +552,125 @@ fee.onreset=()=>{
   fee.elements.amount.required=false;
   fee.elements.paidDate.required=false;
 };
-const billUploadKey='payroll-unsynced-bills';
-let billUploads=[];
+const uploadKey='payroll-unsynced-bills';
+let uploads=[];
 try {
-  billUploads=(JSON.parse(sessionStorage.getItem(billUploadKey)||'[]')).map(entry=>({
-    ...entry,state:'unconfirmed',message:'上傳結果未確認，請先同步雲端查看是否已寫入。'
+  uploads=JSON.parse(sessionStorage.getItem(uploadKey)||'[]').map(entry=>({
+    action:'saveRecord',type:'繳費',...entry,state:'unconfirmed',message:'上傳結果未確認，請先同步雲端核對。'
   }));
 } catch {}
-let uploadingBills=false;
-function showBillUploads() {
-  try {sessionStorage.setItem(billUploadKey,JSON.stringify(billUploads.filter(entry=>entry.state!=='saved')));} catch {}
-  const panel=el('billUploads');
+let uploading=false;
+function showUploads() {
+  try {sessionStorage.setItem(uploadKey,JSON.stringify(uploads.filter(entry=>entry.state!=='saved')));} catch {}
+  const panel=el('saveUploads');
   panel.replaceChildren();
-  for(const entry of billUploads) {
+  panel.hidden=!uploads.length || !el('login').hidden;
+  for(const entry of uploads) {
     const line=document.createElement('p');
-    line.textContent=entry.key+' ｜ '+entry.input.category+' ｜ '+entry.message;
-    if(entry.state==='failed' || entry.state==='unconfirmed'){
+    const label=entry.type==='繳費' && entry.input?.category ? entry.input.category : entry.type;
+    line.textContent=entry.key+' ｜ '+label+' ｜ '+entry.message;
+    if((entry.state==='failed' || entry.state==='unconfirmed') && entry.action==='saveRecord'){
       const restore=document.createElement('button');
       restore.type='button';restore.className='secondary';restore.textContent='帶回表單';
-      restore.disabled=uploadingBills;
-      restore.onclick=()=>{
-        if(fee.elements.id.value || [...new FormData(fee)].some(([name,value])=>!['category','id'].includes(name)&&value)){
-          if(!confirm('要用這筆帳單取代目前表單中的內容嗎？')) return;
-        }
-        fee.reset();
-        billMonth=entry.key;
-        el('billMonth').textContent='帳單歸檔月份 '+billMonth;
+      restore.disabled=uploading;
+      restore.onclick=async()=>{
+        if(!confirm('要用這筆未確認的資料取代目前的表單內容嗎？')) return;
         const input=entry.input;
-        fee.elements.id.value=input.id??'';
-        if(input.id){
-          el('billTitle').textContent='編輯帳單';
-          el('saveBill').textContent='儲存修改';
+        if(current()!==entry.key) {
+          year.value=entry.key.slice(0,4);months(entry.key.slice(5));
+          await load();
+          if(current()!==entry.key || !records.has(entry.key)) return;
         }
-        for(const key of ['period','due','paidDate','amount','note']) fee.elements[key].value=input[key]??'';
-        displayMoneyInput(fee.elements.amount);
-        const custom=input.category.startsWith('其他代付：');
-        fee.elements.category.value=custom?'其他代付':input.category;
-        fee.elements.otherCategory.value=custom?input.category.slice('其他代付：'.length):'';
-        updateOtherFee();
-        el('billEditor').open=true;
-        el('billEditor').scrollIntoView({block:'nearest'});
-        billUploads=billUploads.filter(item=>item!==entry);
-        showBillUploads();
+        selectPage(entry.type==='繳費'?'bills':'records');
+        if(entry.type==='繳費'){
+          fee.reset();
+          billMonth=entry.key;
+          el('billMonth').textContent='帳單歸檔月份 '+billMonth;
+          const custom=input.category.startsWith('其他代付：');
+          fill(fee,['period','due','paidDate','amount','note','id','category','otherCategory'],
+            [input.period,input.due,input.paidDate,input.amount,input.note,input.id,
+              custom?'其他代付':input.category,custom?input.category.slice('其他代付：'.length):'']);
+          updateOtherFee();
+          el('billTitle').textContent=input.id?'編輯帳單':'新增帳單';
+          el('billEditor').open=true;
+          el('billEditor').scrollIntoView({block:'nearest'});
+        } else if(entry.type==='請假'){
+          fill(leave,['start','end','amount','note','id'],[input.start,input.end,input.amount,input.note,input.id]);
+          el('leaveTitle').textContent=input.id?'編輯請假':'新增請假';
+          updateWeekdays();
+        } else {
+          fill(salary,['reference','paidDate','amount'],[input.reference,input.paidDate,input.amount]);
+          salary.elements.received.checked=Boolean(input.received);
+        }
+        uploads=uploads.filter(item=>item!==entry);
+        showUploads();
       };
       line.append(' ',restore);
     }
     panel.append(line);
   }
 }
-showBillUploads();
-async function uploadBills() {
-  if(uploadingBills) return;
-  uploadingBills=true;
+function writeId(action,type,input) {
+  if(type==='薪資') return 'salary';
+  return action==='deleteRecord'?input:input.id;
+}
+function queueWrite(action,type,key,input,payment=false) {
+  const id=writeId(action,type,input);
+  if(id && uploads.some(entry=>entry.state==='queued' && entry.key===key && entry.type===type &&
+      writeId(entry.action,entry.type,entry.input)===id)){
+    el('status').textContent='這筆紀錄正在上傳，可以先處理其他筆。';
+    return false;
+  }
+  const editorSnapshot=type==='薪資' && key===current()?JSON.stringify([...new FormData(salary)]):null;
+  uploads.push({action,type,key,input,payment,editorSnapshot,state:'queued',message:'等待上傳…'});
+  el('status').textContent='';
+  showUploads();
+  void uploadWrites();
+  return true;
+}
+async function uploadWrites() {
+  if(uploading) return;
+  uploading=true;
   try {
-    for(const entry of billUploads){
-      if(entry.state!=='queued') continue;
-      entry.message=entry.input.id?'修改上傳中…':'上傳中…';showBillUploads();
-      busy(true,true);
+    let entry;
+    while((entry=uploads.find(item=>item.state==='queued'))){
+      entry.message='背景上傳中…';
+      showUploads();
+      const {action,type,key,input,payment,editorSnapshot}=entry;
       try {
-        const result=await api('saveRecord',{args:['繳費',entry.key,entry.input]});
-        records.set(entry.key,result);
+        const result=await api(action,{args:[type,key,input]});
+        if(payment){
+          const saved=type==='薪資'?result.salary:result.fees.find(row=>row[7]===input.id);
+          const index=type==='薪資'?3:4;
+          if(!saved || saved[index]!==input.paidDate || saved[index+1]==='' ||
+             saved[index+1]==null || Number(saved[index+1])!==Number(input.amount)) throw new Error('付款結果未確認。');
+        }
+        records.set(key,result);
         persistCache();
-        render(records.get(current())||result,true);
-        entry.state='saved';entry.message=entry.input.id?'修改已儲存至 Google Sheet':'已寫入 Google Sheet';
+        entry.state='saved';
+        entry.message=action==='deleteRecord'?'已刪除紀錄':payment?'付款完成，已寫入 Google Sheet':'已儲存至 Google Sheet';
+        if(!el('content').hidden && records.has(current())){
+          render(records.get(current()),true);
+          if(key===current() && editorSnapshot!==null && editorSnapshot===JSON.stringify([...new FormData(salary)])) fillSalaryEditor(result.salary);
+        }
       } catch(error) {
         const rejected=error.status===400 || error.status===401;
         entry.state=rejected?'failed':'unconfirmed';
-        entry.message=rejected?(error.message||'儲存失敗'):'上傳結果未確認，請先同步雲端查看是否已寫入。';
-        if(error.status===401) {
-          for(const pending of billUploads.filter(item=>item.state==='queued')){
+        entry.message=rejected?(error.message||'儲存失敗'):'上傳結果未確認，請先同步雲端核對。';
+        if(error.status===401){
+          for(const pending of uploads.filter(item=>item.state==='queued')){
             pending.state='failed';pending.message='登入已到期，這筆尚未送出。';
           }
           showLogin();
           break;
         }
       }
-      showBillUploads();
+      showUploads();
     }
   } finally {
-    uploadingBills=false;
-    const recent=billUploads.filter(item=>item.state==='saved').slice(-5);
-    billUploads=billUploads.filter(item=>item.state!=='saved').concat(recent);
-    showBillUploads();
-    busy(false);
+    uploading=false;
+    uploads=uploads.filter(item=>item.state!=='saved').concat(uploads.filter(item=>item.state==='saved').slice(-5));
+    showUploads();
   }
 }
 document.addEventListener('reset',event=>{
@@ -660,25 +690,18 @@ for (const [form,type] of [[salary,'薪資'],[leave,'請假'],[fee,'繳費']]) {
       input.category='其他代付：'+name;
     }
     const key=form===fee && billMonth ? billMonth : current();
-    if(form===fee){
-      billUploads.push({key,input,state:'queued',message:'等待上傳…'});
-      fee.reset();
-      el('billEditor').open=true;
-      showBillUploads();
-      void uploadBills();
-      return;
-    }
-    request('saveRecord','儲存中…','已儲存',type,key,input);
+    if(!queueWrite('saveRecord',type,key,input)) return;
+    if(form===leave || form===fee) form.reset();
   };
 }
 el('sync').onclick=async()=>{
-  busy(true);el('status').textContent='同步雲端中…';
+  el('status').textContent='同步雲端中…';
   try {
     const ok=await loadYear(true);
     el('status').textContent=ok?'已同步雲端資料':'同步未完成，請重試';
   } catch(error) {
     el('status').textContent=error.message||'同步失敗';
-  } finally {busy(false);}
+  }
 };
 async function start() {
   busy(true);
@@ -691,7 +714,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.4.9';
+const APP_VERSION = '1.5.0';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
