@@ -124,7 +124,7 @@ button{min-height:44px}
 #togglePassword svg{width:21px;height:21px}
 #togglePassword[aria-pressed=true] .password-eye-slash{display:none}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.6</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.7</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><div class="password-field"><label for="loginPassword">密碼</label><div class="password-input"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button id="togglePassword" type="button" aria-label="顯示密碼" aria-controls="loginPassword" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="password-eye-slash" d="m4 4 16 16"/></svg></button></div></div><button type="submit">登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">建立下一年度</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
@@ -376,8 +376,9 @@ const paymentForm=el('paymentForm'),paymentDialog=el('paymentDialog');
 function openPaymentDialog(type,row) {
   paymentTarget={type,row};
   paymentForm.reset();
-  el('paymentTitle').textContent=type==='薪資'?'完成薪資付款':'完成繳費';
-  el('paymentContext').textContent=row[0]+' ｜ '+(type==='薪資'?'薪資':row[1]);
+  const updatingSalary=type==='薪資' && hasPaidSalary(row);
+  el('paymentTitle').textContent=type==='薪資'?(updatingSalary?'更新薪資付款':'完成薪資付款'):'完成繳費';
+  el('paymentContext').textContent=row[0]+' ｜ '+(type==='薪資'?'薪資':row[1])+(updatingSalary?' ｜ 請填入補付後的累計實付金額':'');
   el('paymentReceived').hidden=type!=='薪資';
   paymentForm.elements.paidDate.value=(type==='薪資'?row[3]:row[4])||todayDate;
   const amount=type==='薪資'?row[4]:row[5];
@@ -407,6 +408,15 @@ function removeRecord(type,key,id) {
   queueWrite('deleteRecord',type,key,id);
 }
 el('clearSalary').onclick=()=>removeRecord('薪資',current(),'');
+function hasPaidSalary(row) {
+  return Boolean(row[3] && row[4]!=='' && row[4]!=null);
+}
+function salaryRemaining(data) {
+  const row=data.salary;
+  if(row[2]==='' || row[2]==null) return null;
+  const expected=Math.max(0,Number(row[2])+data.leave.reduce((sum,item)=>sum+Number(item[3]),0));
+  return Math.max(0,expected-(hasPaidSalary(row)?Number(row[4]):0));
+}
 function renderReminder(pending) {
   const list=el('reminderList');list.replaceChildren();
   const daysTo=date=>Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(todayDate+'T00:00:00Z'))/86400000);
@@ -420,8 +430,16 @@ function renderReminder(pending) {
     list.append(item);
   };
   for(const row of pending) add(row[3],row[1],true,()=>openPaymentDialog('繳費',row));
-  const currentSalary=records.get(todayDate.slice(0,7))?.salary;
-  if(currentSalary && !(currentSalary[3] && currentSalary[4]!=='' && currentSalary[4]!=null)) add(currentSalary[1],'本月薪資',true,()=>openPaymentDialog('薪資',currentSalary));
+  const thisMonth=todayDate.slice(0,7);
+  for(const [key,data] of [...records].sort(([a],[b])=>a.localeCompare(b))){
+    if(key>thisMonth || !availableYears.includes(key.slice(0,4))) continue;
+    const row=data.salary;
+    const paid=hasPaidSalary(row);
+    const remaining=salaryRemaining(data);
+    if(paid && !(remaining>0)) continue;
+    const label=key+' 薪資'+(paid?'差額 '+formatted(remaining):'');
+    add(row[1],label,true,()=>openPaymentDialog('薪資',row));
+  }
   el('paymentReminder').hidden=!list.children.length;
 }
 function renderTotals() {
@@ -472,12 +490,13 @@ function renderTotals() {
   const reference=dueSalary?.salary[2];
   const expected=hasAmount(reference)?Math.max(0,Number(reference)+sum(dueSalary.leave,3)):null;
   const salaryRow=dueSalary?.salary;
-  const remaining=expected===null?null:Math.max(0,expected-(salaryRow[3] && hasAmount(salaryRow[4])?Number(salaryRow[4]):0));
+  const remaining=dueSalary?salaryRemaining(dueSalary):null;
   el('selectedMonth').textContent=current().replace('-',' 年 ')+' 月';
   el('salaryPaymentInfo').textContent=salaryRow?'預定付款日 '+salaryRow[1]+' ｜ 參考薪資 '+(expected===null?'待補':formatted(expected)):'薪資資料尚未載入';
-  const hasPaid=salaryRow && salaryRow[3] && hasAmount(salaryRow[4]);
-  el('salaryPaymentState').textContent=hasPaid?'✓ 付款完成 '+salaryRow[3]+' 實付 '+formatted(salaryRow[4])+' ｜ '+(salaryRow[5]==='是'?'已簽收':'尚未簽收'):'尚未登記付款';
-  el('salaryPaymentState').classList.toggle('payment-complete',Boolean(hasPaid));
+  const hasPaid=salaryRow && hasPaidSalary(salaryRow);
+  const short=hasPaid && remaining>0;
+  el('salaryPaymentState').textContent=hasPaid?(short?'已登記付款，仍有差額 '+formatted(remaining)+' ｜ ':'✓ 付款完成 ')+salaryRow[3]+' 實付 '+formatted(salaryRow[4])+' ｜ '+(salaryRow[5]==='是'?'已簽收':'尚未簽收'):'尚未登記付款';
+  el('salaryPaymentState').classList.toggle('payment-complete',Boolean(hasPaid && !short));
   el('quickSalary').textContent=hasPaid?'查看／編輯薪資':'完成薪資付款';
   el('salaryDue').textContent=remaining===null?'待補資料':formatted(remaining);
   el('dueCount').textContent=complete?dueBills.length+' 筆':'—';
@@ -757,6 +776,7 @@ try {
   }));
 } catch {}
 let uploading=false;
+const restoredNewIds=new WeakMap();
 function showUploads() {
   try {sessionStorage.setItem(uploadKey,JSON.stringify(uploads.filter(entry=>entry.state!=='saved')));} catch {}
   const panel=el('saveUploads');
@@ -766,7 +786,16 @@ function showUploads() {
     const line=document.createElement('p');
     const label=entry.type==='繳費' && entry.input?.category ? entry.input.category : entry.type;
     line.textContent=entry.key+' ｜ '+label+' ｜ '+entry.message;
-    if((entry.state==='failed' || entry.state==='unconfirmed') && entry.action==='saveRecord'){
+    if(entry.state==='unconfirmed' && entry.input?.newId){
+      const retry=document.createElement('button');
+      retry.type='button';retry.className='secondary';retry.textContent='重試同一筆';
+      retry.onclick=()=>{
+        entry.state='queued';entry.message='等待上傳…';
+        showUploads();
+        void uploadWrites();
+      };
+      line.append(' ',retry);
+    } else if((entry.state==='failed' || entry.state==='unconfirmed') && entry.action==='saveRecord'){
       const restore=document.createElement('button');
       restore.type='button';restore.className='secondary';restore.textContent='帶回表單';
       restore.disabled=uploading;
@@ -799,6 +828,7 @@ function showUploads() {
           fill(salary,['reference','paidDate','amount'],[input.reference,input.paidDate,input.amount]);
           salary.elements.received.checked=Boolean(input.received);
         }
+        if(input.newId) restoredNewIds.set(entry.type==='繳費'?fee:leave,input.newId);
         uploads=uploads.filter(item=>item!==entry);
         showUploads();
       };
@@ -809,7 +839,7 @@ function showUploads() {
 }
 function writeId(action,type,input) {
   if(type==='薪資') return 'salary';
-  return action==='deleteRecord'?input:input.id;
+  return action==='deleteRecord'?input:input.id||input.newId;
 }
 function queueWrite(action,type,key,input,payment=false) {
   const id=writeId(action,type,input);
@@ -835,7 +865,12 @@ async function uploadWrites() {
       showUploads();
       const {action,type,key,input,payment,editorSnapshot}=entry;
       try {
-        const result=await api(action,{args:[type,key,input]});
+        const result=await api(input?.newId?'saveNewRecord':action,{args:[type,key,input]});
+        if(input?.newId){
+          const rows=type==='請假'?result.leave:result.fees;
+          const column=type==='請假'?5:7;
+          if(!rows.some(row=>row[column]===input.newId)) throw new Error('新增結果未確認。');
+        }
         if(payment){
           const saved=type==='薪資'?result.salary:result.fees.find(row=>row[7]===input.id);
           const index=type==='薪資'?3:4;
@@ -845,7 +880,7 @@ async function uploadWrites() {
         records.set(key,result);
         persistCache();
         entry.state='saved';
-        entry.message=action==='deleteRecord'?'已刪除紀錄':payment?'付款完成，已寫入 Google Sheet':'已儲存至 Google Sheet';
+        entry.message=action==='deleteRecord'?'已刪除紀錄':payment?(type==='薪資' && salaryRemaining(result)>0?'已登記付款，仍有差額 '+formatted(salaryRemaining(result)):'付款完成，已寫入 Google Sheet'):'已儲存至 Google Sheet';
         if(!el('content').hidden && records.has(current())){
           render(records.get(current()),true);
           if(key===current() && editorSnapshot!==null && editorSnapshot===JSON.stringify([...new FormData(salary)])) fillSalaryEditor(result.salary);
@@ -853,7 +888,7 @@ async function uploadWrites() {
       } catch(error) {
         const rejected=error.status===400 || error.status===401;
         entry.state=rejected?'failed':'unconfirmed';
-        entry.message=rejected?(error.message||'儲存失敗'):'上傳結果未確認，請先同步雲端核對。';
+        entry.message=rejected?(input?.newId && error.message==='操作錯誤'?'請先更新 Apps Script，再重送這筆紀錄。':error.message||'儲存失敗'):'上傳結果未確認，請先同步雲端核對。';
         if(error.status===401){
           for(const pending of uploads.filter(item=>item.state==='queued')){
             pending.state='failed';pending.message='登入已到期，這筆尚未送出。';
@@ -871,6 +906,7 @@ async function uploadWrites() {
   }
 }
 document.addEventListener('reset',event=>{
+  restoredNewIds.delete(event.target);
   for(const field of event.target.querySelectorAll('[data-money]')) field.setCustomValidity('');
 });
 for (const [form,type] of [[salary,'薪資'],[leave,'請假'],[fee,'繳費']]) {
@@ -887,6 +923,7 @@ for (const [form,type] of [[salary,'薪資'],[leave,'請假'],[fee,'繳費']]) {
       input.category='其他代付：'+name;
     }
     const key=form===fee && billMonth ? billMonth : current();
+    if(form!==salary && !input.id) input.newId=restoredNewIds.get(form)||'new-'+crypto.randomUUID();
     if(!queueWrite('saveRecord',type,key,input)) return;
     if(form===leave || form===fee) form.reset();
   };
@@ -948,7 +985,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.6';
+const APP_VERSION = '1.5.7';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
