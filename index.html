@@ -123,13 +123,43 @@ button{min-height:44px}
 #togglePassword{position:absolute;inset-block:0;inset-inline-end:0;display:grid;place-items:center;width:44px;padding:0;border:0;background:transparent;color:#315e52}
 #togglePassword svg{width:21px;height:21px}
 #togglePassword[aria-pressed=true] .password-eye-slash{display:none}
+
+#content #monthOverview,#content #salaryEditor{grid-column:1/-1}
+#monthOverview h2{margin-bottom:10px}
+.record-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:8px;margin:0}
+.record-facts > div{min-width:0;padding:9px 12px;background:#f2f8f5;border-radius:9px}
+.record-facts dt{font-size:13px;color:#42665b}
+.record-facts dd{margin:4px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+#salaryFacts{margin:0 0 16px}
+#salaryFacts > div:last-child{background:#e1f2e9;color:#175d4c}
+#salary{align-items:start}
+#salary label:has(input[type=checkbox]){align-self:end;min-height:42px}
+#salary .editor-actions{flex-wrap:wrap}
+#salary .editor-actions button{flex:0 1 auto}
+@media(max-width:540px){
+  #salary .editor-actions button{flex:1 1 130px}
+}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.7</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.8</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><div class="password-field"><label for="loginPassword">密碼</label><div class="password-input"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button id="togglePassword" type="button" aria-label="顯示密碼" aria-controls="loginPassword" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="password-eye-slash" d="m4 4 16 16"/></svg></button></div></div><button type="submit">登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">建立下一年度</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
-<section data-panel="records" hidden><h2>本月紀錄</h2><p id="overview"></p></section>
-<section id="salaryEditor" data-panel="records" hidden><h2>薪資紀錄</h2><p id="summary"></p><form id="salary">
+<section id="monthOverview" data-panel="records" hidden>
+<h2 id="overviewHeading">本月紀錄</h2>
+<dl class="record-facts">
+  <div><dt>實際付款日</dt><dd id="overviewPaidDate"></dd></div>
+  <div><dt>實付薪資</dt><dd id="overviewPaidAmount"></dd></div>
+  <div><dt>簽收狀態</dt><dd id="overviewReceipt"></dd></div>
+  <div><dt>請假</dt><dd id="overviewLeaves"></dd></div>
+  <div><dt>歸檔帳單</dt><dd id="overviewBills"></dd></div>
+</dl></section>
+<section id="salaryEditor" data-panel="records" hidden><h2>薪資紀錄</h2>
+<dl id="salaryFacts" class="record-facts">
+  <div><dt>預定發薪日</dt><dd id="salaryScheduled"></dd></div>
+  <div><dt>請假調整</dt><dd id="salaryAdjustment"></dd></div>
+  <div><dt>調整後參考薪資</dt><dd id="salaryAdjusted"></dd></div>
+</dl>
+<form id="salary">
 <label>每月參考薪資<input name="reference" type="text" inputmode="numeric" data-money></label>
 <label>實際付款日<input name="paidDate" type="date"></label>
 <label>實付金額<input name="amount" type="text" inputmode="numeric" data-money></label>
@@ -330,14 +360,18 @@ function render(result, preserveEditors=false) {
   }
   el('clearSalary').hidden=!(paidDate || (amount!=='' && amount!=null) || paper==='是');
   const adjustment=data.leave.reduce((sum,row)=>sum+Number(row[3]),0);
-  el('summary').textContent='預定發薪 '+scheduled+'  ｜  請假調整 '+formatted(adjustment)
-    +'  ｜  調整後參考 '+(reference===''?'待填':formatted(Number(reference)+adjustment));
+  el('salaryScheduled').textContent=scheduled||'待填';
+  el('salaryAdjustment').textContent=formatted(adjustment);
+  el('salaryAdjusted').textContent=reference===''||reference==null?'待填':formatted(Number(reference)+adjustment);
   list('leaveList',data.leave,r=>[r[1]?r[1]+'（'+r[6]+'）':'日期待補',r[2]&&r[2]+'（'+r[7]+'）',formatted(r[3]),r[4]].filter(Boolean).join(' · '),
     r=>{fill(leave,['start','end','amount','note','id'],r.slice(1,6));el('leaveTitle').textContent='編輯請假';updateWeekdays();leave.elements.start.focus();},'本月無紀錄','編輯',null,row=>removeRecord('請假',row[0],row[5]));
   renderTotals();
-  el('overview').textContent = '實際付現日 '+(paidDate||'待填')+' ｜ 實付金額 '
-    +(amount===''?'待填':formatted(amount))+' ｜ '+(paper==='是'?'已簽收':'未登記簽收')
-    +' ｜ 請假 '+data.leave.length+' 筆 ｜ 繳費 '+data.fees.length+' 筆';
+  el('overviewHeading').textContent=year.value+' 年 '+Number(month.value)+' 月紀錄';
+  el('overviewPaidDate').textContent=paidDate||'待填';
+  el('overviewPaidAmount').textContent=amount===''||amount==null?'待填':formatted(amount);
+  el('overviewReceipt').textContent=paper==='是'?'已簽收':'未登記簽收';
+  el('overviewLeaves').textContent=data.leave.length+' 筆';
+  el('overviewBills').textContent=data.fees.length+' 筆';
   el('sheet').href=result.sheet;el('sheet').hidden=false;el('content').hidden=false;
 }
 function selectPage(page) {
@@ -985,7 +1019,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.7';
+const APP_VERSION = '1.5.8';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
