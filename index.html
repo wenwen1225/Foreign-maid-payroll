@@ -1060,4 +1060,8 @@ el('checkVersionBtn').onclick=async()=>{
   } finally {button.disabled=false;}
 };
 start();
-</script></body></html>
+</script>
+<style id="global-back-to-top-style">#globalBackToTop{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:0;background:#6554a4;color:#fff;font-size:23px;line-height:1;box-shadow:0 4px 15px #0003;z-index:9999;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s,transform .2s}#globalBackToTop[hidden]{display:none!important}#globalBackToTop:hover{transform:translateY(-3px)}@media(max-width:600px){#globalBackToTop{right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:44px;height:44px}}</style>
+<button id="globalBackToTop" type="button" aria-label="回到頁面頂部" title="回到頂部" hidden>↑</button>
+<script id="global-back-to-top-script">(function(){const b=document.getElementById('globalBackToTop');if(!b)return;const update=()=>{b.hidden=window.scrollY<240};b.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));window.addEventListener('scroll',update,{passive:true});update()})();</script>
+</body></html>
