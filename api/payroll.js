@@ -1,4 +1,4 @@
-const API_VERSION = '1.5.10';
+const API_VERSION = '1.5.11';
 const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
 
 const equal = (a, b) => {
@@ -49,9 +49,10 @@ module.exports = async function handler(req, res) {
     }
     if (url.origin !== 'https://script.google.com' || !/^\/macros\/s\/[\w-]+\/exec$/.test(url.pathname))
       return send(502,{error:'後端網址須使用 Apps Script 部署提供的 /exec 網址'});
+    const action = body.action === 'createYear' ? 'createYearFile' : body.action;
     const response = await fetch(url,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...body,secret:PAYROLL_API_SECRET}),
+      body:JSON.stringify({...body,action,secret:PAYROLL_API_SECRET}),
       signal:AbortSignal.timeout(20000)
     });
     if (new URL(response.url).hostname === 'accounts.google.com')
@@ -61,7 +62,12 @@ module.exports = async function handler(req, res) {
     if (!response.headers.get('content-type')?.includes('application/json'))
       return send(502,{error:'後端回傳網頁，請確認 /exec 指向新版 PayrollApi.gs 部署'});
     const result = await response.json();
-    if (!result.ok) return send(400,{error:result.error || '資料處理失敗'});
+    if (!result.ok) {
+      if (action === 'createYearFile' && result.error === '操作錯誤') {
+        return send(400,{error:'目前的 Apps Script 部署尚未支援獨立年度試算表，請部署年度分檔新版。'});
+      }
+      return send(400,{error:result.error || '資料處理失敗'});
+    }
     return send(200,result.data);
   } catch {
     return send(502,{error:'試算表連線失敗，請稍後再試'});
