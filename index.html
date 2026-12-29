@@ -62,6 +62,7 @@ button{min-height:44px}
   #content section{padding:13px;border-radius:12px}
   #content h2{font-size:19px;margin-bottom:9px}
   #dashboard>.quick-actions+.totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dashboard .month-bill-summary{grid-column:1/-1}
   #dashboard .totals{gap:7px}
   #dashboard .totals p{padding:9px;font-size:13px}
   #dashboard .totals strong{font-size:17px;white-space:nowrap}#dashboard>.quick-actions+.totals p{display:block}#dashboard>.quick-actions+.totals strong{margin-top:4px}
@@ -139,11 +140,12 @@ button{min-height:44px}
 @media(max-width:540px){
   #salary .editor-actions button{flex:1 1 130px}
 }
+.totals .total-detail{display:block;color:#506b62;margin-top:4px;font-size:12px}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.11</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.12</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><div class="password-field"><label for="loginPassword">密碼</label><div class="password-input"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button id="togglePassword" type="button" aria-label="顯示密碼" aria-controls="loginPassword" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="password-eye-slash" d="m4 4 16 16"/></svg></button></div></div><button type="submit">登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">建立下一年度</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
-<div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期<strong id="dueCount">—</strong></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list"></ul><p id="dueNote" class="field-note"></p><h3>實付摘要</h3><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<strong id="pendingTotal">—</strong></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
+<div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期未繳<strong id="dueAmount">—</strong><small class="total-detail" id="dueCount"></small></p><p class="month-bill-summary">本月帳單總額<strong id="monthBillTotal">—</strong><small class="total-detail" id="monthBillCount"></small></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list bill-list"></ul><p id="dueNote" class="field-note"></p><h3>實付與待繳摘要</h3><p id="summaryCoverage" class="field-note"></p><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<span><strong id="pendingTotal">—</strong><small class="total-detail" id="pendingCount"></small></span></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
 <section id="monthOverview" data-panel="records" hidden>
 <h2 id="overviewHeading">本月紀錄</h2>
 <dl class="record-facts">
@@ -498,6 +500,13 @@ function renderReminder(pending) {
   }
   el('paymentReminder').hidden=!list.children.length;
 }
+function showBillTotal(amountId,countId,rows) {
+  const known=rows.filter(row=>row[5]!=='' && row[5]!=null);
+  const amount=known.reduce((total,row)=>total+Number(row[5]),0);
+  const missing=rows.length-known.length;
+  el(amountId).textContent=rows.length && !known.length?'金額待補':formatted(amount);
+  el(countId).textContent=rows.length+' 筆'+(missing?' ｜ '+missing+' 筆金額待補':'');
+}
 function renderTotals() {
   const all = [...records.entries()].filter(([key])=>key.slice(0,4)<=year.value).map(([,data])=>data);
   const bills = all.flatMap(data=>data.fees);
@@ -512,15 +521,14 @@ function renderTotals() {
   const monthFees = sum(monthBills,5);
   const pending = bills.filter(row=>!paid(row)).sort((a,b)=>(a[3]||'9999').localeCompare(b[3]||'9999'));
   const complete = yearComplete();
-  if(!el('sync').disabled) el('yearStatus').textContent=complete?'':'按「同步雲端」可補齊其他月份及待繳帳單。';
+  el('summaryCoverage').textContent=complete?'':'實付與待繳小計依已載入月份計算，按「同步雲端」可補齊。';
   el('yearTotalLabel').textContent=year.value+' 年累計實付';
   el('analysisHeading').textContent=year.value+' 年支出分析';
   renderReminder(pending);
-  el('monthTotal').textContent=complete?formatted(monthSalary+monthFees):'—';
-  el('yearTotal').textContent=complete?formatted(sum(salaryPaid,4)+sum(yearPaid,5)):'—';
-  el('pendingTotal').textContent=complete?pending.length+' 筆':'—';
-  el('breakdown').textContent=complete?'本月薪資 '+formatted(monthSalary)+' ｜ 代繳 '+formatted(monthFees):'';
-  const caption = r => [r[1],r[2],r[3]&&'期限 '+r[3],r[4]&&'實繳 '+r[4],hasAmount(r[5])?'實付 '+formatted(r[5]):'',r[6]].filter(Boolean).join(' · ');
+  el('monthTotal').textContent=formatted(monthSalary+monthFees);
+  el('yearTotal').textContent=formatted(sum(salaryPaid,4)+sum(yearPaid,5));
+  showBillTotal('pendingTotal','pendingCount',pending);
+  el('breakdown').textContent='本月薪資實付 '+formatted(monthSalary)+' ｜ 本月代繳實付 '+formatted(monthFees);
   const edit = (row,completePayment=false) => {
     selectPage('bills');
     billMonth=row[0];
@@ -556,9 +564,11 @@ function renderTotals() {
   el('salaryPaymentState').classList.toggle('payment-complete',Boolean(hasPaid && !short));
   el('quickSalary').textContent=hasPaid?'查看／編輯薪資':'完成薪資付款';
   el('salaryDue').textContent=remaining===null?'待補資料':formatted(remaining);
-  el('dueCount').textContent=complete?dueBills.length+' 筆':'—';
-  el('dueNote').textContent='薪資依當期參考額、請假調整及已登記實付估算。帳單依繳費期限列示本月及逾期未繳筆數。';
-  list('dueBills',dueBills,caption,row=>edit(row,true),complete?'本月沒有到期或逾期未繳帳單':'帳單載入中','完成繳費',edit);
+  showBillTotal('dueAmount','dueCount',dueBills);
+  showBillTotal('monthBillTotal','monthBillCount',dueSalary?.fees||[]);
+  el('dueNote').textContent='本月帳單總額依歸檔月份加總，包含已繳與待繳。到期及逾期依繳費期限計算'
+    +(complete?'。':'，目前僅計入已載入月份。');
+  list('dueBills',dueBills,billCard,row=>edit(row,true),complete?'本月沒有到期或逾期未繳帳單':'已載入月份沒有到期或逾期未繳帳單','完成繳費',edit);
   el('analysisNote').textContent=complete?'按實際付款日期歸入月份。':'部分月份尚未下載，按「同步雲端」可取得完整年度金額。';
   const table=el('analysisRows');
   const monthly=[];
@@ -1068,7 +1078,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.11';
+const APP_VERSION = '1.5.12';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
