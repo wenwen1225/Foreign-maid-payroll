@@ -143,8 +143,9 @@ button{min-height:44px}
 .totals .total-detail{display:block;color:#506b62;margin-top:4px;font-size:12px}
 .cumulative-month[aria-disabled=true]{opacity:.55;cursor:default;background:transparent}
 .analysis-month-status{display:block;color:#506b62;font-size:12px;font-weight:400;margin-top:2px}
+.payment-due-amount{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 12px;border-radius:8px;background:#e7f6ef;margin:12px 0}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.14</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.15</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><div class="password-field"><label for="loginPassword">密碼</label><div class="password-input"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button id="togglePassword" type="button" aria-label="顯示密碼" aria-controls="loginPassword" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="password-eye-slash" d="m4 4 16 16"/></svg></button></div></div><button type="submit">登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">建立下一年度</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期未繳<strong id="dueAmount">—</strong><small class="total-detail" id="dueCount"></small></p><p class="month-bill-summary">本月帳單總額<strong id="monthBillTotal">—</strong><small class="total-detail" id="monthBillCount"></small></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list bill-list"></ul><p id="dueNote" class="field-note"></p><h3>實付與待繳摘要</h3><p id="summaryCoverage" class="field-note"></p><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<span><strong id="pendingTotal">—</strong><small class="total-detail" id="pendingCount"></small></span></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
@@ -173,13 +174,13 @@ button{min-height:44px}
 <label>請假結束（選填）<input name="end" type="date"><span id="leaveEndWeekday" class="field-note"></span></label>
 <label>薪資調整金額<input name="amount" type="text" inputmode="text" data-money data-signed required placeholder="例如 -NT$ 667"><span class="field-note">扣款輸入負數，補發輸入正數</span></label>
 <label>備註<input name="note" maxlength="500"></label><div class="editor-actions"><button type="submit">儲存請假</button><button class="secondary" type="reset">取消編輯／新增一筆</button></div></form></section>
-<section id="bills" data-panel="bills" hidden><h2>帳單與代繳</h2><p>收到帳單可先填繳費期限，實際繳費日及金額可留空，付款後再補填。</p><details id="billEditor"><summary id="billTitle">新增帳單</summary><form id="fee"><p id="billMonth"></p>
+<section id="bills" data-panel="bills" hidden><h2>帳單與代繳</h2><p>收到帳單可先填繳費期限和應付金額，付款後再登記實際繳費日及實付金額。</p><details id="billEditor"><summary id="billTitle">新增帳單</summary><form id="fee"><p id="billMonth"></p>
 <input name="id" type="hidden"><label>項目<select name="category"><option>健保費</option><option>就業安定費</option><option>職災保險費</option><option>雇主意外險</option><option>外傭保險費</option><option>人力仲介有限公司(服務費)</option><option>其他代付</option></select></label><label id="otherFeeLabel" hidden>其他代付項目<input name="otherCategory" maxlength="80" placeholder="例如：交通費"></label>
 <label>帳單涵蓋期間／日期<input name="period" maxlength="500"></label>
 <label>繳費期限<input name="due" type="date"></label><label>實際繳費日（付款後補填）<input name="paidDate" type="date"></label>
-<label>實付金額<input name="amount" type="text" inputmode="numeric" data-money></label><label>備註<input name="note" maxlength="500"></label><div class="editor-actions"><button id="saveBill" type="submit">儲存帳單</button><button class="secondary" type="reset">取消編輯／新增帳單</button></div></form></details><h3>待繳及待補資料</h3><ul id="pendingBills" class="record-list bill-list"></ul><h3>已繳帳單</h3><p class="field-note">顯示所選月份實際繳費或歸檔的已繳帳單。</p><ul id="paidBills" class="record-list bill-list"></ul></section>
+<label><span id="billAmountLabel">應付金額</span><input name="amount" type="text" inputmode="numeric" data-money></label><label>備註<input name="note" maxlength="500"></label><div class="editor-actions"><button id="saveBill" type="submit">儲存帳單</button><button class="secondary" type="reset">取消編輯／新增帳單</button></div></form></details><h3>待繳及待補資料</h3><ul id="pendingBills" class="record-list bill-list"></ul><h3>已繳帳單</h3><p class="field-note">顯示所選月份實際繳費或歸檔的已繳帳單。</p><ul id="paidBills" class="record-list bill-list"></ul></section>
 
-<section id="archivePanel" data-panel="records" hidden><h2>本月歸檔帳單</h2><ul id="archivedBills" class="record-list bill-list"></ul></section><section id="analysis" data-panel="analysis" hidden><h2 id="analysisHeading">年度支出分析</h2><p id="analysisNote"></p><div id="analysisCharts" class="analysis-charts"></div><h3>每月支出明細</h3><table><thead><tr><th scope="col">月份</th><th scope="col">薪資</th><th scope="col">代繳</th><th scope="col">合計</th></tr></thead><tbody id="analysisRows"></tbody></table></section></div></main><dialog id="paymentDialog"><h2 id="paymentTitle">完成付款</h2><p id="paymentContext" class="field-note"></p><form id="paymentForm"><label>實際付款日期<input type="date" name="paidDate" required></label><label>實付金額<input type="number" name="amount" min="0" step="1" required></label><label id="paymentReceived"><input type="checkbox" name="received">已簽收</label><p id="paymentError" role="status"></p><div class="editor-actions"><button id="paymentConfirm" type="submit">確認完成付款</button><button id="paymentCancel" class="secondary" type="button">取消</button></div></form></dialog><script>
+<section id="archivePanel" data-panel="records" hidden><h2>本月歸檔帳單</h2><ul id="archivedBills" class="record-list bill-list"></ul></section><section id="analysis" data-panel="analysis" hidden><h2 id="analysisHeading">年度支出分析</h2><p id="analysisNote"></p><div id="analysisCharts" class="analysis-charts"></div><h3>每月支出明細</h3><table><thead><tr><th scope="col">月份</th><th scope="col">薪資</th><th scope="col">代繳</th><th scope="col">合計</th></tr></thead><tbody id="analysisRows"></tbody></table></section></div></main><dialog id="paymentDialog"><h2 id="paymentTitle">完成付款</h2><p id="paymentContext" class="field-note"></p><p id="paymentDueAmount" class="payment-due-amount" hidden>應付金額 <strong id="paymentDueValue"></strong></p><form id="paymentForm"><label>實際付款日期<input type="date" name="paidDate" required></label><label>實付金額<input type="text" inputmode="numeric" name="amount" data-money required></label><label id="paymentReceived"><input type="checkbox" name="received">已簽收</label><p id="paymentError" role="status"></p><div class="editor-actions"><button id="paymentConfirm" type="submit">確認完成付款</button><button id="paymentCancel" class="secondary" type="button">取消</button></div></form></dialog><script>
 const el = id => document.getElementById(id);
 const year = el('year'), month = el('month');
 const salary = el('salary'), leave = el('leave'), fee = el('fee');
@@ -301,6 +302,10 @@ function updateOtherFee() {
   fee.elements.otherCategory.required=other;
 }
 fee.elements.category.addEventListener('change',updateOtherFee);
+function updateBillAmountLabel() {
+  el('billAmountLabel').textContent=fee.elements.paidDate.value?'實付金額':'應付金額';
+}
+fee.elements.paidDate.addEventListener('input',updateBillAmountLabel);
 function fill(form, keys, values) {
   keys.forEach((key,i)=>{const input=form.elements[key];input.value=values[i] ?? '';if(input.hasAttribute('data-money')){input.setCustomValidity('');displayMoneyInput(input);}});
 }
@@ -443,6 +448,8 @@ function openPaymentDialog(type,row) {
   el('paymentReceived').hidden=type!=='薪資';
   paymentForm.elements.paidDate.value=(type==='薪資'?row[3]:row[4])||todayDate;
   const amount=type==='薪資'?row[4]:row[5];
+  el('paymentDueAmount').hidden=type==='薪資';
+  el('paymentDueValue').textContent=type==='薪資'?'':amount==='' || amount==null?'尚未填寫':formatted(Number(amount));
   if(amount!=='' && amount!=null) paymentForm.elements.amount.value=amount;
   else if(type==='薪資' && row[2]!=='' && row[2]!=null) paymentForm.elements.amount.value=Math.max(0,Number(row[2])+records.get(row[0]).leave.reduce((sum,item)=>sum+Number(item[3]),0));
   paymentForm.elements.amount.setCustomValidity('');
@@ -532,25 +539,22 @@ function renderTotals() {
   el('yearTotal').textContent=formatted(sum(salaryPaid,4)+sum(yearPaid,5));
   showBillTotal('pendingTotal','pendingCount',pending);
   el('breakdown').textContent='本月薪資實付 '+formatted(monthSalary)+' ｜ 本月代繳實付 '+formatted(monthFees);
-  const edit = (row,completePayment=false) => {
+  const completeBill = row=>openPaymentDialog('繳費',row);
+  const edit = row => {
     selectPage('bills');
     billMonth=row[0];
     el('billMonth').textContent='帳單歸檔月份 '+billMonth;
-    el('billTitle').textContent=completePayment?'確認繳費':'編輯帳單';
+    el('billTitle').textContent='編輯帳單';
     fill(fee,['category','period','due','paidDate','amount','note','id'],row.slice(1));
     const custom=row[1].startsWith('其他代付：');
     if(custom) fee.elements.category.value='其他代付';
     fee.elements.otherCategory.value=custom?row[1].slice('其他代付：'.length):'';
     updateOtherFee();
-    if(completePayment && !fee.elements.paidDate.value) fee.elements.paidDate.value=todayDate;
-    el('saveBill').textContent=completePayment?'確認完成繳費':'儲存帳單';
-    fee.elements.amount.required=completePayment;
-    fee.elements.paidDate.required=completePayment;
+    updateBillAmountLabel();
     el('billEditor').open=true;
     el('billEditor').scrollIntoView({block:'nearest'});
-    if(completePayment) fee.elements.amount.focus();
   };
-  list('pendingBills',pending,billCard,row=>edit(row,true),complete?'目前沒有待繳帳單':'目前載入的月份沒有待繳帳單','完成繳費',edit,row=>removeRecord('繳費',row[0],row[7]));
+  list('pendingBills',pending,billCard,completeBill,complete?'目前沒有待繳帳單':'目前載入的月份沒有待繳帳單','完成繳費',edit,row=>removeRecord('繳費',row[0],row[7]));
   list('paidBills',visiblePaidBills,billCard,edit,'本月無紀錄','編輯',null,row=>removeRecord('繳費',row[0],row[7]));
   list('archivedBills',records.get(current())?.fees||[],billCard,edit,'本月無紀錄','編輯',null,row=>removeRecord('繳費',row[0],row[7]));
   const dueBills=pending.filter(row=>row[3] && row[3].slice(0,7)<=current());
@@ -571,7 +575,7 @@ function renderTotals() {
   showBillTotal('monthBillTotal','monthBillCount',dueSalary?.fees||[]);
   el('dueNote').textContent='本月帳單總額依歸檔月份加總，包含已繳與待繳。到期及逾期依繳費期限計算'
     +(complete?'。':'，目前僅計入已載入月份。');
-  list('dueBills',dueBills,billCard,row=>edit(row,true),complete?'本月沒有到期或逾期未繳帳單':'已載入月份沒有到期或逾期未繳帳單','完成繳費',edit);
+  list('dueBills',dueBills,billCard,completeBill,complete?'本月沒有到期或逾期未繳帳單':'已載入月份沒有到期或逾期未繳帳單','完成繳費',edit);
   el('analysisNote').textContent=complete?'按實際付款日期歸入月份。':
     '目前按實際付款日期顯示已載入的支出，缺少的月份會在背景補齊。';
   const table=el('analysisRows');
@@ -900,14 +904,14 @@ async function load() {
 year.onchange=()=>{months(month.value);load();};month.onchange=load;
 leave.onreset=()=>{leave.elements.id.value='';el('leaveTitle').textContent='新增請假';queueMicrotask(updateWeekdays);};
 fee.onreset=()=>{
-  queueMicrotask(updateOtherFee);
+  queueMicrotask(()=>{
+    updateOtherFee();
+    updateBillAmountLabel();
+  });
   fee.elements.id.value='';
   billMonth='';
   el('billMonth').textContent='帳單歸檔月份 '+current();
   el('billTitle').textContent='新增帳單';
-  el('saveBill').textContent='儲存帳單';
-  fee.elements.amount.required=false;
-  fee.elements.paidDate.required=false;
 };
 const uploadKey='payroll-unsynced-bills';
 let uploads=[];
@@ -958,6 +962,7 @@ function showUploads() {
             [input.period,input.due,input.paidDate,input.amount,input.note,input.id,
               custom?'其他代付':input.category,custom?input.category.slice('其他代付：'.length):'']);
           updateOtherFee();
+          updateBillAmountLabel();
           el('billTitle').textContent=input.id?'編輯帳單':'新增帳單';
           el('billEditor').open=true;
           el('billEditor').scrollIntoView({block:'nearest'});
@@ -1149,7 +1154,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.14';
+const APP_VERSION = '1.5.15';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
