@@ -144,7 +144,7 @@ button{min-height:44px}
 .cumulative-month[aria-disabled=true]{opacity:.55;cursor:default;background:transparent}
 .analysis-month-status{display:block;color:#506b62;font-size:12px;font-weight:400;margin-top:2px}
 </style></head><body><nav id="navigation" aria-label="薪資功能" hidden><strong>薪資與繳費</strong><a class="home-link" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button type="button" data-page="payments" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-full">本月應支付</span><span class="nav-short">應支付</span></button><button type="button" data-page="bills" aria-label="帳單與代繳"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-full">帳單與代繳</span><span class="nav-short">帳單</span></button><button type="button" data-page="records" aria-label="薪資、請假與歷史紀錄"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-full">薪資、請假與歷史紀錄</span><span class="nav-short">薪資紀錄</span></button><button type="button" data-page="analysis" aria-label="支出分析"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-full">支出分析</span><span class="nav-short">分析</span></button></nav><main>
-<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.13</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
+<header><a class="login-home" href="https://wens-space.vercel.app/">⌂ 返回 Wen’s Space</a><button id="sync" type="button" class="secondary" hidden>同步雲端</button><button id="logout" type="button" hidden>登出</button><h1>外傭薪資紀錄</h1><a id="sheet" target="_blank" rel="noopener" hidden>開啟 Google Sheet</a><div id="versionBox"><div id="versionInfo"><span id="versionStatus" role="status">尚未檢查</span><span id="versionDetail">網站 v1.5.14</span></div><button id="checkVersionBtn" class="secondary" type="button">檢查版本</button></div></header>
 <section id="login" hidden><h2>輸入薪資頁密碼</h2><form><div class="password-field"><label for="loginPassword">密碼</label><div class="password-input"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button id="togglePassword" type="button" aria-label="顯示密碼" aria-controls="loginPassword" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="password-eye-slash" d="m4 4 16 16"/></svg></button></div></div><button type="submit">登入</button></form></section><div class="bar" id="filters" hidden><label>年份<select id="year"></select></label><label>月份<select id="month"></select></label><button id="addYear" type="button" class="secondary">建立下一年度</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="saveUploads" aria-live="polite" hidden></div>
 <div id="content" hidden><section id="dashboard" data-panel="payments"><h2>本月應支付費用</h2><p id="selectedMonth" class="field-note"></p><div id="paymentReminder" class="payment-reminder" hidden role="status"><strong>付款提醒</strong><ul id="reminderList"></ul></div><div class="quick-actions"><button id="quickSalary" type="button">登記薪資付款</button></div><div class="totals"><p>薪資待付估計<strong id="salaryDue">—</strong></p><p>本月到期及逾期未繳<strong id="dueAmount">—</strong><small class="total-detail" id="dueCount"></small></p><p class="month-bill-summary">本月帳單總額<strong id="monthBillTotal">—</strong><small class="total-detail" id="monthBillCount"></small></p></div><div class="payment-card"><h3>薪資付款</h3><p id="salaryPaymentInfo"></p><p id="salaryPaymentState" class="field-note"></p></div><h3>本月到期及逾期未繳費用</h3><ul id="dueBills" class="record-list bill-list"></ul><p id="dueNote" class="field-note"></p><h3>實付與待繳摘要</h3><p id="summaryCoverage" class="field-note"></p><div class="totals"><p>本月實付<strong id="monthTotal">—</strong></p><p><span id="yearTotalLabel">年度累計實付</span><strong id="yearTotal">—</strong></p><p>待繳帳單<span><strong id="pendingTotal">—</strong><small class="total-detail" id="pendingCount"></small></span></p></div><p id="breakdown"></p><p id="yearStatus" role="status"></p></section>
@@ -406,6 +406,7 @@ function selectPage(page) {
     if (button.dataset.page===page) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
+  if(page==='analysis') void fillAnalysisCache();
 }
 el('navigation').onclick=event=>{
   const button=event.target.closest('[data-page]');
@@ -572,7 +573,7 @@ function renderTotals() {
     +(complete?'。':'，目前僅計入已載入月份。');
   list('dueBills',dueBills,billCard,row=>edit(row,true),complete?'本月沒有到期或逾期未繳帳單':'已載入月份沒有到期或逾期未繳帳單','完成繳費',edit);
   el('analysisNote').textContent=complete?'按實際付款日期歸入月份。':
-    '目前按實際付款日期顯示已載入的支出。按「同步雲端」可補齊其他月份和跨月付款。';
+    '目前按實際付款日期顯示已載入的支出，缺少的月份會在背景補齊。';
   const table=el('analysisRows');
   const monthly=[];
   table.replaceChildren();
@@ -770,12 +771,44 @@ async function readMonth(key) {
   if(monthReads.has(key)) return monthReads.get(key);
   const before=records.get(key), generation=sessionGeneration;
   const request=api('loadMonth',{args:[key]}).then(result=>{
-    if(sessionGeneration===generation && availableYears.includes(key.slice(0,4)) && records.get(key)===before) records.set(key,result);
+    if(sessionGeneration===generation && availableYears.includes(key.slice(0,4)) && records.get(key)===before) {
+      records.set(key,result);
+      persistCache();
+    }
   }).finally(()=>{
     if(monthReads.get(key)===request) monthReads.delete(key);
   });
   monthReads.set(key,request);
   return request;
+}
+const analysisJobs=new Map();
+async function fillAnalysisCache() {
+  const selectedYear=year.value, generation=sessionGeneration;
+  if(!selectedYear || analysisJobs.has(selectedYear)) return;
+  const missing=yearKeys(selectedYear).filter(key=>!records.has(key));
+  if(!missing.length) return;
+
+  const job=Symbol();
+  analysisJobs.set(selectedYear,job);
+  const visible=()=>year.value===selectedYear && !el('analysis').hidden && !el('content').hidden;
+  let failed=false;
+  try {
+    for(let i=0;i<missing.length;i+=3) {
+      if(sessionGeneration!==generation) return;
+      const batch=missing.slice(i,i+3).filter(key=>!records.has(key));
+      const results=await Promise.allSettled(batch.map(readMonth));
+      if(sessionGeneration!==generation) return;
+      const errors=results.filter(result=>result.status==='rejected');
+      if(errors.some(result=>result.reason.status===401)){showLogin();return;}
+      failed=failed||errors.length>0;
+      if(visible()) renderTotals();
+    }
+    if(failed && visible() && !yearComplete()){
+      el('analysisNote').textContent='已保留載入成功的資料。部分月份暫時無法取得，下次開啟分析會再補齊。';
+    }
+  } finally {
+    if(analysisJobs.get(selectedYear)===job) analysisJobs.delete(selectedYear);
+  }
 }
 async function loadYear() {
   const selectedYear=year.value, generation=sessionGeneration;
@@ -816,6 +849,7 @@ function showLogin() {
   sessionGeneration++;
   loadSequence++;
   monthReads.clear();
+  analysisJobs.clear();
   clearCache();
   el('saveUploads').hidden=true;
   for (const id of ['filters','content','logout','sheet','navigation','sync']) el(id).hidden=true;
@@ -850,7 +884,6 @@ async function load() {
     el('status').textContent='讀取中…';
     try {
       await readMonth(key);
-      persistCache();
     } catch(error){
       if(sequence!==loadSequence) return;
       if(error.status===401) showLogin();
@@ -862,6 +895,7 @@ async function load() {
   render(records.get(key));
   showUploads();
   el('status').textContent='';
+  if(!el('analysis').hidden) void fillAnalysisCache();
 }
 year.onchange=()=>{months(month.value);load();};month.onchange=load;
 leave.onreset=()=>{leave.elements.id.value='';el('leaveTitle').textContent='新增請假';queueMicrotask(updateWeekdays);};
@@ -1115,7 +1149,7 @@ async function start() {
     else {el('status').textContent='連線失敗，請重新整理網頁';}
   } finally {busy(false);}
 }
-const APP_VERSION = '1.5.13';
+const APP_VERSION = '1.5.14';
 el('checkVersionBtn').onclick=async()=>{
   const button=el('checkVersionBtn');
   button.disabled=true;
